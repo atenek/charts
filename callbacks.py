@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import pandas as pd
 
 import session
-from layout import _SIDEBAR_W
+from layout import _SIDEBAR_OPEN_W, _SIDEBAR_CLOSED_W
 
 DATA_DIR = Path("data")
 
@@ -320,40 +320,28 @@ def toggle_sidebar_store(_, is_open):
 # ── 12. Apply sidebar open/closed to DOM ──────────────────────────────────────
 @callback(
     Output("sidebar-panel", "style"),
-    Output("sidebar-toggle-wrapper", "style"),
     Output("btn-toggle-sidebar", "children"),
     Output("main-content", "style"),
     Input("store-sidebar-open", "data"),
 )
 def apply_sidebar_state(is_open):
-    w = _SIDEBAR_W
+    _base = {
+        "position": "fixed", "left": 0, "top": 0, "height": "100vh",
+        "zIndex": 100, "borderRight": "1px solid #dee2e6", "background": "#f8f9fa",
+    }
     if is_open:
+        w = _SIDEBAR_OPEN_W
         return (
-            {
-                "position": "fixed", "left": 0, "top": 0, "height": "100vh",
-                "width": f"{w}px", "zIndex": 100,
-                "borderRight": "1px solid #dee2e6", "background": "#f8f9fa",
-            },
-            {
-                "position": "fixed", "left": f"{w}px", "top": "50%",
-                "transform": "translateY(-50%)", "zIndex": 200,
-            },
+            {**_base, "width": f"{w}px"},
             "◀",
             {"marginLeft": f"{w + 8}px", "padding": "20px 24px"},
         )
     else:
+        w = _SIDEBAR_CLOSED_W
         return (
-            {
-                "position": "fixed", "left": 0, "top": 0, "height": "100vh",
-                "width": "0px", "zIndex": 100,
-                "borderRight": "none", "background": "#f8f9fa",
-            },
-            {
-                "position": "fixed", "left": "0px", "top": "50%",
-                "transform": "translateY(-50%)", "zIndex": 200,
-            },
+            {**_base, "width": f"{w}px"},
             "▶",
-            {"marginLeft": "8px", "padding": "20px 24px"},
+            {"marginLeft": f"{w + 8}px", "padding": "20px 24px"},
         )
 
 

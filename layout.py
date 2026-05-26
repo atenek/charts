@@ -37,119 +37,121 @@ TABLE_DROPDOWN = {
 }
 
 
-_SIDEBAR_W = 260   # px, expanded width
-_SIDEBAR_W_PX = f"{_SIDEBAR_W}px"
-
-
-def _sidebar_inner():
-    """Actual sidebar content — always 260 px wide so it doesn't reflow."""
-    return html.Div(
-        [
-            html.H6("CSV ФАЙЛ", className="text-muted fw-bold mb-1", style={"fontSize": "11px"}),
-            dbc.InputGroup(
-                [
-                    dcc.Dropdown(
-                        id="dd-file",
-                        placeholder="Выберите файл...",
-                        clearable=False,
-                        style={"flex": 1, "minWidth": 0, "fontSize": "13px"},
-                    ),
-                    dbc.Button(
-                        "↺", id="btn-refresh-files", n_clicks=0,
-                        outline=True, color="secondary", size="sm",
-                        title="Обновить список файлов",
-                    ),
-                ],
-                className="mb-1",
-            ),
-            html.Div(id="file-info", className="text-muted mb-3", style={"fontSize": "12px"}),
-
-            html.H6("ОСЬ X", className="text-muted fw-bold mb-1", style={"fontSize": "11px"}),
-            dcc.Dropdown(
-                id="dd-xaxis",
-                placeholder="Индекс строки (по умолчанию)",
-                clearable=True,
-                className="mb-3",
-                style={"fontSize": "13px"},
-            ),
-
-            html.H6("СТОЛБЦЫ ДАННЫХ", className="text-muted fw-bold mb-1", style={"fontSize": "11px"}),
-            dbc.Input(
-                id="input-col-search",
-                placeholder="Поиск по имени...",
-                size="sm",
-                className="mb-2",
-            ),
-            html.Div(
-                dcc.Checklist(
-                    id="checklist-cols",
-                    options=[],
-                    value=[],
-                    inputStyle={"marginRight": "6px"},
-                    labelStyle={"display": "block", "fontSize": "13px", "marginBottom": "2px"},
-                ),
-                style={"overflowY": "auto", "maxHeight": "360px", "marginBottom": "10px"},
-            ),
-            dbc.ButtonGroup(
-                [
-                    dbc.Button("Добавить", id="btn-add-cols", n_clicks=0,
-                               color="primary", size="sm", className="w-50"),
-                    dbc.Button("Сбросить", id="btn-clear-selection", n_clicks=0,
-                               color="secondary", outline=True, size="sm", className="w-50"),
-                ],
-                className="w-100",
-            ),
-        ],
-        style={
-            "width": _SIDEBAR_W_PX,
-            "minWidth": _SIDEBAR_W_PX,
-            "padding": "16px",
-            "overflowY": "auto",
-            "height": "100vh",
-            "background": "#f8f9fa",
-        },
-    )
+_SIDEBAR_OPEN_W  = 260   # px, expanded
+_SIDEBAR_CLOSED_W = 38   # px, collapsed — just enough for the toggle button
 
 
 def _sidebar():
-    """Outer collapsible shell + fixed toggle tab."""
+    """Fixed sidebar. Inner content is always 260 px; outer width is
+    controlled by the callback (260 / 38 px) and clips via overflow:hidden.
+    The toggle button sits at the far left so it stays visible when collapsed."""
     return html.Div(
-        [
-            # ── Collapsible shell ──────────────────────────────────────────
-            html.Div(
-                _sidebar_inner(),
-                id="sidebar-panel",
-                style={
-                    "position": "fixed",
-                    "left": 0,
-                    "top": 0,
-                    "height": "100vh",
-                    "width": _SIDEBAR_W_PX,
-                    "zIndex": 100,
-                    "borderRight": "1px solid #dee2e6",
-                    "background": "#f8f9fa",
-                },
-            ),
-            # ── Toggle tab (fixed, moves with sidebar) ─────────────────────
-            html.Div(
-                dbc.Button(
-                    "◀",
-                    id="btn-toggle-sidebar",
-                    color="secondary",
-                    size="sm",
-                    n_clicks=0,
-                    title="Свернуть / развернуть панель",
+        # ── Inner content (fixed width, never reflows) ─────────────────────
+        html.Div(
+            [
+                # Header row: [◀▶ btn] [CSV ФАЙЛ label]
+                # Button MUST be leftmost so it's visible in collapsed (38 px) state
+                dbc.Row(
+                    [
+                        dbc.Col(
+                            dbc.Button(
+                                "◀",
+                                id="btn-toggle-sidebar",
+                                color="light",
+                                size="sm",
+                                n_clicks=0,
+                                title="Свернуть / развернуть панель",
+                                style={"padding": "2px 6px"},
+                            ),
+                            width="auto",
+                            className="pe-2",
+                        ),
+                        dbc.Col(
+                            html.H6(
+                                "CSV ФАЙЛ",
+                                className="text-muted fw-bold mb-0",
+                                style={"fontSize": "11px"},
+                            ),
+                            width="auto",
+                            className="align-self-center",
+                        ),
+                    ],
+                    className="mb-1 align-items-center g-0",
                 ),
-                id="sidebar-toggle-wrapper",
-                style={
-                    "position": "fixed",
-                    "left": _SIDEBAR_W_PX,
-                    "top": "50%",
-                    "transform": "translateY(-50%)",
-                    "zIndex": 200,
-                },
-            ),
-        ]
+
+                dbc.InputGroup(
+                    [
+                        dcc.Dropdown(
+                            id="dd-file",
+                            placeholder="Выберите файл...",
+                            clearable=False,
+                            style={"flex": 1, "minWidth": 0, "fontSize": "13px"},
+                        ),
+                        dbc.Button(
+                            "↺", id="btn-refresh-files", n_clicks=0,
+                            outline=True, color="secondary", size="sm",
+                            title="Обновить список файлов",
+                        ),
+                    ],
+                    className="mb-1",
+                ),
+                html.Div(id="file-info", className="text-muted mb-3", style={"fontSize": "12px"}),
+
+                html.H6("ОСЬ X", className="text-muted fw-bold mb-1", style={"fontSize": "11px"}),
+                dcc.Dropdown(
+                    id="dd-xaxis",
+                    placeholder="Индекс строки (по умолчанию)",
+                    clearable=True,
+                    className="mb-3",
+                    style={"fontSize": "13px"},
+                ),
+
+                html.H6("СТОЛБЦЫ ДАННЫХ", className="text-muted fw-bold mb-1", style={"fontSize": "11px"}),
+                dbc.Input(
+                    id="input-col-search",
+                    placeholder="Поиск по имени...",
+                    size="sm",
+                    className="mb-2",
+                ),
+                html.Div(
+                    dcc.Checklist(
+                        id="checklist-cols",
+                        options=[],
+                        value=[],
+                        inputStyle={"marginRight": "6px"},
+                        labelStyle={"display": "block", "fontSize": "13px", "marginBottom": "2px"},
+                    ),
+                    style={"overflowY": "auto", "maxHeight": "360px", "marginBottom": "10px"},
+                ),
+                dbc.ButtonGroup(
+                    [
+                        dbc.Button("Добавить", id="btn-add-cols", n_clicks=0,
+                                   color="primary", size="sm", className="w-50"),
+                        dbc.Button("Сбросить", id="btn-clear-selection", n_clicks=0,
+                                   color="secondary", outline=True, size="sm", className="w-50"),
+                    ],
+                    className="w-100",
+                ),
+            ],
+            style={
+                "width": "260px",
+                "minWidth": "260px",
+                "padding": "10px 12px",
+                "overflowY": "auto",
+                "height": "100vh",
+            },
+        ),
+        id="sidebar-panel",
+        style={
+            "position": "fixed",
+            "left": 0,
+            "top": 0,
+            "height": "100vh",
+            "width": "260px",
+            "zIndex": 100,
+            "borderRight": "1px solid #dee2e6",
+            "background": "#f8f9fa",
+        },
     )
 
 
@@ -273,14 +275,14 @@ def create_layout():
                 id="interval-init", interval=400, n_intervals=0, max_intervals=1
             ),
 
-            # ── Sidebar + toggle tab ──────────────────────────────────────────
+            # ── Sidebar ───────────────────────────────────────────────────────
             _sidebar(),
 
             # ── Main area ─────────────────────────────────────────────────────
             html.Div(
                 [_config_panel(), html.Hr(className="my-3"), _charts_panel()],
                 id="main-content",
-                style={"marginLeft": f"{_SIDEBAR_W + 8}px", "padding": "20px 24px"},
+                style={"marginLeft": f"{_SIDEBAR_OPEN_W + 8}px", "padding": "20px 24px"},
             ),
         ]
     )
