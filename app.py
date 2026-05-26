@@ -13,4 +13,8 @@ app = dash.Dash(
 app.layout = create_layout()
 
 if __name__ == "__main__":
-    app.run(debug=True, host="127.0.0.1", port=8050)
+    import os
+    # When DASH_NO_RELOAD=1 (VS Code debugger), disable hot-reload so the
+    # debugger attaches to the correct process instead of the reloader stub.
+    use_reloader = os.environ.get("DASH_NO_RELOAD") != "1"
+    app.run(debug=True, host="127.0.0.1", port=8050, use_reloader=use_reloader)
