@@ -37,7 +37,12 @@ TABLE_DROPDOWN = {
 }
 
 
-def _sidebar():
+_SIDEBAR_W = 260   # px, expanded width
+_SIDEBAR_W_PX = f"{_SIDEBAR_W}px"
+
+
+def _sidebar_inner():
+    """Actual sidebar content — always 260 px wide so it doesn't reflow."""
     return html.Div(
         [
             html.H6("CSV ФАЙЛ", className="text-muted fw-bold mb-1", style={"fontSize": "11px"}),
@@ -96,72 +101,124 @@ def _sidebar():
             ),
         ],
         style={
-            "width": "260px",
-            "minWidth": "260px",
+            "width": _SIDEBAR_W_PX,
+            "minWidth": _SIDEBAR_W_PX,
             "padding": "16px",
-            "borderRight": "1px solid #dee2e6",
-            "height": "100vh",
             "overflowY": "auto",
-            "position": "fixed",
-            "left": 0,
-            "top": 0,
+            "height": "100vh",
             "background": "#f8f9fa",
-            "zIndex": 100,
         },
+    )
+
+
+def _sidebar():
+    """Outer collapsible shell + fixed toggle tab."""
+    return html.Div(
+        [
+            # ── Collapsible shell ──────────────────────────────────────────
+            html.Div(
+                _sidebar_inner(),
+                id="sidebar-panel",
+                style={
+                    "position": "fixed",
+                    "left": 0,
+                    "top": 0,
+                    "height": "100vh",
+                    "width": _SIDEBAR_W_PX,
+                    "zIndex": 100,
+                    "borderRight": "1px solid #dee2e6",
+                    "background": "#f8f9fa",
+                },
+            ),
+            # ── Toggle tab (fixed, moves with sidebar) ─────────────────────
+            html.Div(
+                dbc.Button(
+                    "◀",
+                    id="btn-toggle-sidebar",
+                    color="secondary",
+                    size="sm",
+                    n_clicks=0,
+                    title="Свернуть / развернуть панель",
+                ),
+                id="sidebar-toggle-wrapper",
+                style={
+                    "position": "fixed",
+                    "left": _SIDEBAR_W_PX,
+                    "top": "50%",
+                    "transform": "translateY(-50%)",
+                    "zIndex": 200,
+                },
+            ),
+        ]
     )
 
 
 def _config_panel():
     return html.Div(
         [
+            # ── Header (always visible) ────────────────────────────────────
             dbc.Row(
                 [
                     dbc.Col(html.H5("Назначение столбцов", className="mb-0"), width="auto"),
                     dbc.Col(
-                        dbc.Button(
-                            "Очистить всё", id="btn-clear-all", n_clicks=0,
-                            color="danger", outline=True, size="sm",
-                        ),
+                        dbc.ButtonGroup([
+                            dbc.Button(
+                                "▲", id="btn-toggle-config", n_clicks=0,
+                                color="secondary", outline=True, size="sm",
+                                title="Свернуть / развернуть",
+                            ),
+                            dbc.Button(
+                                "Очистить всё", id="btn-clear-all", n_clicks=0,
+                                color="danger", outline=True, size="sm",
+                            ),
+                        ]),
                         width="auto",
                     ),
                 ],
                 className="mb-2 align-items-center justify-content-between g-0",
             ),
-            html.Div(
-                id="table-hint",
-                children=html.P(
-                    "Выберите файл и добавьте столбцы через боковую панель.",
-                    className="text-muted",
-                    style={"fontSize": "13px"},
-                ),
-            ),
-            dash_table.DataTable(
-                id="table-column-config",
-                columns=TABLE_COLUMNS,
-                dropdown=TABLE_DROPDOWN,
-                data=[],
-                row_deletable=True,
-                editable=True,
-                style_table={"overflowX": "auto"},
-                style_cell={
-                    "padding": "4px 10px",
-                    "fontSize": "13px",
-                    "fontFamily": "inherit",
-                    "whiteSpace": "normal",
-                },
-                style_header={
-                    "fontWeight": "bold",
-                    "backgroundColor": "#f1f3f5",
-                    "fontSize": "12px",
-                },
-                style_data_conditional=[
-                    {
-                        "if": {"filter_query": '{visible} = "no"'},
-                        "opacity": 0.45,
-                        "fontStyle": "italic",
-                    }
+            # ── Collapsible body ───────────────────────────────────────────
+            dbc.Collapse(
+                id="collapse-config",
+                is_open=True,
+                children=[
+                    html.Div(
+                        id="table-hint",
+                        children=html.P(
+                            "Выберите файл и добавьте столбцы через боковую панель.",
+                            className="text-muted",
+                            style={"fontSize": "13px"},
+                        ),
+                    ),
+                    dash_table.DataTable(
+                        id="table-column-config",
+                        columns=TABLE_COLUMNS,
+                        dropdown=TABLE_DROPDOWN,
+                        data=[],
+                        row_deletable=True,
+                        editable=True,
+                        style_table={"overflowX": "auto"},
+                        style_cell={
+                            "padding": "4px 10px",
+                            "fontSize": "13px",
+                            "fontFamily": "inherit",
+                            "whiteSpace": "normal",
+                        },
+                        style_header={
+                            "fontWeight": "bold",
+                            "backgroundColor": "#f1f3f5",
+                            "fontSize": "12px",
+                        },
+                        style_data_conditional=[
+                            {
+                                "if": {"filter_query": '{visible} = "no"'},
+                                "opacity": 0.45,
+                                "fontStyle": "italic",
+                            }
+                        ],
+                        page_action="none",
+                    ),
                 ],
-                page_action="none",
             ),
         ],
         className="mb-3",
@@ -183,7 +240,8 @@ def create_layout():
             # ── Stores ────────────────────────────────────────────────────────
             dcc.Store(id="store-selected-file"),
             dcc.Store(id="store-x-column"),
-            dcc.Store(id="store-session-dummy"),  # side-effect sink for session save
+            dcc.Store(id="store-session-dummy"),
+            dcc.Store(id="store-sidebar-open", data=True),
 
             # ── Session restore modal ─────────────────────────────────────────
             dbc.Modal(
@@ -215,13 +273,14 @@ def create_layout():
                 id="interval-init", interval=400, n_intervals=0, max_intervals=1
             ),
 
-            # ── Sidebar ───────────────────────────────────────────────────────
+            # ── Sidebar + toggle tab ──────────────────────────────────────────
             _sidebar(),
 
             # ── Main area ─────────────────────────────────────────────────────
             html.Div(
                 [_config_panel(), html.Hr(className="my-3"), _charts_panel()],
-                style={"marginLeft": "276px", "padding": "20px 24px"},
+                id="main-content",
+                style={"marginLeft": f"{_SIDEBAR_W + 8}px", "padding": "20px 24px"},
             ),
         ]
     )

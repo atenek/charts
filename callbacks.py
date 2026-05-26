@@ -8,6 +8,7 @@ import plotly.graph_objects as go
 import pandas as pd
 
 import session
+from layout import _SIDEBAR_W
 
 DATA_DIR = Path("data")
 
@@ -303,3 +304,67 @@ def handle_restore(_yes, _no):
         state.get("x_col"),
         False,
     )
+
+
+# ── 11. Toggle sidebar state ───────────────────────────────────────────────────
+@callback(
+    Output("store-sidebar-open", "data"),
+    Input("btn-toggle-sidebar", "n_clicks"),
+    State("store-sidebar-open", "data"),
+    prevent_initial_call=True,
+)
+def toggle_sidebar_store(_, is_open):
+    return not is_open
+
+
+# ── 12. Apply sidebar open/closed to DOM ──────────────────────────────────────
+@callback(
+    Output("sidebar-panel", "style"),
+    Output("sidebar-toggle-wrapper", "style"),
+    Output("btn-toggle-sidebar", "children"),
+    Output("main-content", "style"),
+    Input("store-sidebar-open", "data"),
+)
+def apply_sidebar_state(is_open):
+    w = _SIDEBAR_W
+    if is_open:
+        return (
+            {
+                "position": "fixed", "left": 0, "top": 0, "height": "100vh",
+                "width": f"{w}px", "zIndex": 100,
+                "borderRight": "1px solid #dee2e6", "background": "#f8f9fa",
+            },
+            {
+                "position": "fixed", "left": f"{w}px", "top": "50%",
+                "transform": "translateY(-50%)", "zIndex": 200,
+            },
+            "◀",
+            {"marginLeft": f"{w + 8}px", "padding": "20px 24px"},
+        )
+    else:
+        return (
+            {
+                "position": "fixed", "left": 0, "top": 0, "height": "100vh",
+                "width": "0px", "zIndex": 100,
+                "borderRight": "none", "background": "#f8f9fa",
+            },
+            {
+                "position": "fixed", "left": "0px", "top": "50%",
+                "transform": "translateY(-50%)", "zIndex": 200,
+            },
+            "▶",
+            {"marginLeft": "8px", "padding": "20px 24px"},
+        )
+
+
+# ── 13. Toggle config-table panel ─────────────────────────────────────────────
+@callback(
+    Output("collapse-config", "is_open"),
+    Output("btn-toggle-config", "children"),
+    Input("btn-toggle-config", "n_clicks"),
+    State("collapse-config", "is_open"),
+    prevent_initial_call=True,
+)
+def toggle_config(_, is_open):
+    new_open = not is_open
+    return new_open, "▲" if new_open else "▼"
